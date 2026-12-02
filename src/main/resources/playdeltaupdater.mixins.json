@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "me.playgamesgo.playdeltaupdater.mixin",
+  "minVersion": "0.8",
+  "compatibilityLevel": "${java}",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "client": [
+    "SetScreenMixin"
+  ]
+}

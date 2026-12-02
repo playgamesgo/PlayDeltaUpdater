@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${name}",
+  "description": "${description}",
+  "authors": ["${authors}"],
+  "contact": {
+    "sources": "${sources_url}",
+    "issues": "${issues_url}",
+    "homepage": "${homepage_url}"
+  },
+  "license": "${license}",
+  "icon": "icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "me.playgamesgo.playdeltaupdater.platform.fabric.FabricClientEntrypoint"
+    ],
+    "modmenu": [
+      "me.playgamesgo.playdeltaupdater.platform.fabric.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "${id}.mixins.json"
+  ],
+  "accessWidener": "${ct}",
+  "depends": {},
+  "suggests": {
+    "modmenu": "*"
+  }
+}

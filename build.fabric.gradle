@@ -1,0 +1,102 @@
+plugins {
+    id 'dev.kikugie.loom-back-compat'
+}
+
+def sc = stonecutter
+def mcVersion = sc.current.version
+def node = sc.current.project.substring(0, sc.current.project.lastIndexOf('-'))
+def requiredJava = sc.eval(mcVersion, '>=26.1') ? JavaVersion.VERSION_25 : JavaVersion.VERSION_21
+def mcReleases = (property('mod.mc_releases') as String).split(',')*.trim()
+
+version = "${property('mod.version')}+${mcVersion}"
+base.archivesName = "${property('mod.id')}-fabric"
+
+repositories {
+    mavenCentral()
+    maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases/' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mcVersion}"
+    dependencies.extensions.getByName('loomx').applyMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${property('loader.fabric')}"
+
+    modCompileOnly("com.terraformersmc:modmenu:${property('deps.modmenu')}") { transitive = false }
+
+    implementation "io.github.java-diff-utils:java-diff-utils:${property('deps.diffutils')}"
+    include "io.github.java-diff-utils:java-diff-utils:${property('deps.diffutils')}"
+
+    compileOnly "org.projectlombok:lombok:${property('deps.lombok')}"
+    annotationProcessor "org.projectlombok:lombok:${property('deps.lombok')}"
+}
+
+loom {
+    accessWidenerPath = rootProject.file("src/main/resources/aw/${node}.ct")
+
+    decompilerOptions.named('vineflower') {
+        options.put('mark-corresponding-synthetics', '1')
+    }
+
+    runConfigs.configureEach {
+        preferGradleTask = true
+        runDir = "../../run/${mcVersion.replace('.', '_')}_fabric"
+    }
+    runConfigs.named('server') {
+        ideConfigGenerated = false
+    }
+    runConfigs.named('client') {
+        ideConfigGenerated = true
+    }
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = requiredJava
+    targetCompatibility = requiredJava
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+    }
+}
+
+def fabricDepends = """{
+    "minecraft": "${property('mod.mc_compat')}",
+    "fabricloader": ">=${property('loader.fabric')}",
+    "java": ">=${requiredJava.majorVersion}"
+  }""".toString()
+
+tasks.named('processResources', ProcessResources) {
+    def ct = "aw/${node}.ct".toString()
+    def props = [
+            id          : project.property('mod.id'),
+            name        : project.property('mod.name'),
+            version     : project.property('mod.version'),
+            description : project.property('mod.description'),
+            authors     : project.property('mod.authors'),
+            contributors: project.property('mod.contributors'),
+            license     : project.property('mod.license'),
+            sources_url : project.property('mod.sources_url'),
+            homepage_url: project.property('mod.homepage_url'),
+            issues_url  : project.property('mod.issues_url'),
+            ct          : ct,
+    ].collectEntries { k, v -> [k, v.toString()] }
+    def mixinJava = "JAVA_${requiredJava.majorVersion}".toString()
+
+    inputs.properties(props)
+    inputs.property('mixinJava', mixinJava)
+
+    filesMatching('fabric.mod.json') {
+        expand(props)
+        filter { String line -> line.replace('"depends": {}', "\"depends\": ${fabricDepends}".toString()) }
+    }
+    filesMatching('*.mixins.json') { expand(java: mixinJava) }
+
+    exclude 'META-INF/neoforge.mods.toml'
+    exclude { it.path.startsWith('aw/') && it.path != ct }
+}
+
+def collectDir = rootProject.layout.buildDirectory.dir("libs/${property('mod.version')}")
+tasks.register('buildAndCollect', Copy) {
+    group = 'build'
+    from(loomx.modJar.flatMap { it.archiveFile }, loomx.modSourcesJar.flatMap { it.archiveFile })
+    into(collectDir)
+}

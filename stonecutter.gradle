@@ -1,0 +1,27 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+    id 'net.neoforged.moddev' apply false
+    id 'me.modmuss50.mod-publish-plugin' apply false
+}
+
+stonecutter.active '26.3-fabric'
+
+def modId = property('mod.id') as String
+def modGroup = property('mod.group') as String
+
+stonecutter.parameters { sc ->
+    def parts = sc.current.project.split('-', 2)
+    def loader = parts[1]
+    def loaderFormatted = loader.capitalize()
+
+    sc.constants.match(loader, 'fabric', 'neoforge')
+
+    sc.swaps.put('mod_id', "\"${modId}\";".toString())
+    sc.swaps.put('loader_util_import', "import ${modGroup}.${modId}.platform.${loader}.${loaderFormatted}LoaderUtil;".toString())
+    sc.swaps.put('loader_util_inst', "new ${loaderFormatted}LoaderUtil();".toString())
+
+    sc.filters.exclude('**/*.ct')
+    sc.replacements.string(sc.eval(sc.current.version, '>=1.21.11')) { spec ->
+        spec.replace('ResourceLocation', 'Identifier')
+    }
+}

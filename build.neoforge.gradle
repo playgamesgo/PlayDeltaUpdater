@@ -1,0 +1,124 @@
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+def sc = stonecutter
+def mcVersion = sc.current.version
+def node = sc.current.project.substring(0, sc.current.project.lastIndexOf('-'))
+def requiredJava = sc.eval(mcVersion, '>=26.1') ? JavaVersion.VERSION_25 : JavaVersion.VERSION_21
+def mcReleases = (property('mod.mc_releases') as String).split(',')*.trim()
+def modId = property('mod.id') as String
+def runDir = rootProject.file("run/${mcVersion.replace('.', '_')}_neoforge")
+
+version = "${property('mod.version')}+${mcVersion}"
+base.archivesName = "${modId}-neoforge"
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    version = property('loader.neo') as String
+    accessTransformers.from(rootProject.file("src/main/resources/aw/${node}.cfg"))
+    validateAccessTransformers = true
+
+    mods {
+        register(modId) {
+            sourceSet(sourceSets.main)
+        }
+    }
+
+    runs {
+        register('client') {
+            client()
+            gameDirectory = runDir
+        }
+    }
+}
+
+dependencies {
+    jarJar(implementation("io.github.java-diff-utils:java-diff-utils")) {
+        version {
+            strictly "[${property('deps.diffutils')},)"
+            prefer property('deps.diffutils') as String
+        }
+    }
+    if (sc.eval(mcVersion, '<1.21.9')) {
+        // Older NeoForge dev runs do not put plain libraries on the game layer by themselves.
+        additionalRuntimeClasspath "io.github.java-diff-utils:java-diff-utils:${property('deps.diffutils')}"
+    }
+
+    compileOnly "org.projectlombok:lombok:${property('deps.lombok')}"
+    annotationProcessor "org.projectlombok:lombok:${property('deps.lombok')}"
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = requiredJava
+    targetCompatibility = requiredJava
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+    }
+}
+
+def neoDependencies = { ->
+    def block = { String id, String range ->
+        """[[dependencies.${modId}]]
+    modId = "${id}"
+    type = "required"
+    versionRange = "${range}"
+    side = "CLIENT"
+"""
+    }
+    [
+            block('neoforge', "[${(property('loader.neo') as String).tokenize('.')[0..1].join('.')},)"),
+            block('minecraft', property('mod.mc_compat') as String),
+    ].join('\n').trim()
+}()
+
+tasks.named('processResources', ProcessResources) {
+    def at = "aw/${node}.cfg".toString()
+    def props = [
+            id          : modId,
+            name        : project.property('mod.name'),
+            version     : project.property('mod.version'),
+            description : project.property('mod.description'),
+            authors     : project.property('mod.authors'),
+            contributors: project.property('mod.contributors'),
+            license     : project.property('mod.license'),
+            homepage_url: project.property('mod.homepage_url'),
+            issues_url  : project.property('mod.issues_url'),
+            at          : at,
+            dependencies: neoDependencies,
+    ].collectEntries { k, v -> [k, v.toString()] }
+    def mixinJava = "JAVA_${requiredJava.majorVersion}".toString()
+
+    inputs.properties(props)
+    inputs.property('mixinJava', mixinJava)
+
+    filesMatching('META-INF/neoforge.mods.toml') { expand(props) }
+    filesMatching('*.mixins.json') { expand(java: mixinJava) }
+
+    exclude 'fabric.mod.json'
+    exclude { it.path.startsWith('aw/') && it.path != at }
+}
+
+interface NeoForgeMutex extends BuildService<BuildServiceParameters.None> {}
+
+def mutex = gradle.sharedServices.registerIfAbsent('createMinecraftArtifactsMutex', NeoForgeMutex) {
+    maxParallelUsages = 1
+}
+tasks.named('createMinecraftArtifacts') {
+    dependsOn 'stonecutterGenerate'
+    usesService(mutex)
+}
+
+def collectDir = rootProject.layout.buildDirectory.dir("libs/${property('mod.version')}")
+tasks.register('buildAndCollect', Copy) {
+    group = 'build'
+    from(tasks.named('jar', Jar).flatMap { it.archiveFile }, tasks.named('sourcesJar', Jar).flatMap { it.archiveFile })
+    into(collectDir)
+}

@@ -1,0 +1,49 @@
+{
+  "playdeltaupdater.checking.title": "Checking for updates",
+  "playdeltaupdater.checking.message": "Checking for modpack updates",
+
+  "playdeltaupdater.prompt.title": "Modpack update available",
+  "playdeltaupdater.prompt.versions": "Installed: %s  →  Available: %s",
+  "playdeltaupdater.prompt.update": "Update",
+
+  "playdeltaupdater.download.title": "Downloading update",
+  "playdeltaupdater.download.patches": "Downloading patches...",
+  "playdeltaupdater.download.resolving": "Comparing with local files...",
+  "playdeltaupdater.download.files": "Downloading and verifying files...",
+
+  "playdeltaupdater.conflicts.title": "Resolve conflicts",
+  "playdeltaupdater.conflicts.subtitle": "%s file(s) were changed locally and by the update",
+  "playdeltaupdater.conflicts.remote": "Use Remote",
+  "playdeltaupdater.conflicts.local": "Keep Local",
+  "playdeltaupdater.conflicts.all_remote": "All Remote",
+  "playdeltaupdater.conflicts.all_local": "All Local",
+  "playdeltaupdater.conflicts.confirm": "Confirm",
+  "playdeltaupdater.conflicts.reason.text_merge_failed": "Edited locally, changes overlap with the update",
+  "playdeltaupdater.conflicts.reason.blob_modified": "File differs from the expected version (hash mismatch)",
+  "playdeltaupdater.conflicts.reason.deleted_remotely": "Edited locally, removed by the update",
+  "playdeltaupdater.conflicts.reason.deleted_locally": "Deleted locally, changed by the update",
+  "playdeltaupdater.conflicts.reason.already_exists": "Already exists locally with different content",
+
+  "playdeltaupdater.restart.title": "Restart required",
+  "playdeltaupdater.restart.message": "The update is ready. Minecraft has to be restarted to apply it; the files are replaced after the game closes.",
+  "playdeltaupdater.restart.quit": "Quit Game",
+
+  "playdeltaupdater.error.download": "Update failed",
+  "playdeltaupdater.error.stage": "Could not prepare the update",
+  "playdeltaupdater.error.retry": "Retry",
+  "playdeltaupdater.error.back": "Back to Menu",
+
+  "playdeltaupdater.config.title": "PlayDeltaUpdater",
+  "playdeltaupdater.config.url": "Repository: %s",
+  "playdeltaupdater.config.version": "Installed: %s | Latest: %s",
+  "playdeltaupdater.config.updates.enabled": "Updates: Enabled",
+  "playdeltaupdater.config.updates.ignored": "Updates: Ignore All",
+  "playdeltaupdater.config.ignored_hint": "Update checks are off until you enable them again",
+  "playdeltaupdater.config.status.disabled": "Status: updates ignored",
+  "playdeltaupdater.config.status.not_configured": "Status: no repository configured",
+  "playdeltaupdater.config.status.checking": "Status: checking...",
+  "playdeltaupdater.config.status.up_to_date": "Status: up to date",
+  "playdeltaupdater.config.status.available": "Status: update available",
+  "playdeltaupdater.config.status.failed": "Status: last check failed",
+  "playdeltaupdater.config.status.restart_required": "Status: restart required"
+}

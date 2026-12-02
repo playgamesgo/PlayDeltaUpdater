@@ -1,0 +1,60 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'com.gradleup.shadow'
+}
+
+group = rootProject.property('mod.group')
+version = rootProject.property('mod.version')
+
+repositories {
+    mavenCentral()
+}
+
+def syncCoreSources = tasks.register('syncCoreSources', Sync) {
+    from(rootProject.file('src/main/java')) {
+        include 'me/playgamesgo/playdeltaupdater/core/**'
+    }
+    into layout.buildDirectory.dir('generated/sources/core/java')
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir syncCoreSources
+        }
+    }
+}
+
+dependencies {
+    implementation "com.google.code.gson:gson:${rootProject.property('deps.gson')}"
+    implementation "io.github.java-diff-utils:java-diff-utils:${rootProject.property('deps.diffutils')}"
+    implementation 'info.picocli:picocli:4.7.6'
+    implementation platform('software.amazon.awssdk:bom:2.31.0')
+    implementation('software.amazon.awssdk:s3') {
+        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+        exclude group: 'software.amazon.awssdk', module: 'apache-client'
+    }
+    implementation 'software.amazon.awssdk:url-connection-client'
+    implementation 'org.slf4j:slf4j-nop:2.0.16'
+
+    compileOnly "org.projectlombok:lombok:${rootProject.property('deps.lombok')}"
+    annotationProcessor "org.projectlombok:lombok:${rootProject.property('deps.lombok')}"
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+application {
+    mainClass = 'me.playgamesgo.playdeltaupdater.tool.PduCli'
+    applicationName = 'pdu'
+}
+
+tasks.named('shadowJar') {
+    archiveBaseName = 'pdu'
+    archiveClassifier = ''
+    mergeServiceFiles()
+}
